@@ -74,22 +74,7 @@ jobs:
 
       - name: Check dependency substitutions
         if: ${{ !cancelled() }}
-        run: |
-          set -euo pipefail
-
-          for package in zmij yaml_serde libyaml-rs; do
-            if cargo tree --locked -p "$package" >/dev/null 2>&1; then
-              echo "banned dependency present: $package" >&2
-              exit 1
-            fi
-          done
-
-          for package in ryu serde_yaml_ng unsafe-libyaml; do
-            if ! cargo tree --locked -p "$package" >/dev/null 2>&1; then
-              echo "required dependency missing: $package" >&2
-              exit 1
-            fi
-          done
+        run: scripts/check-dependencies.sh
 
       - name: Scan for leaked secrets
         if: ${{ !cancelled() }}
