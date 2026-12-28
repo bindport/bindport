@@ -17,4 +17,6 @@ if ! is_trusted .; then
 fi
 
 mise install --locked
+# cargo-llvm-cov stops to ask before installing this, which hangs unattended runs.
+mise exec -- rustup component add llvm-tools-preview
 mise exec -- cargo fetch --locked
