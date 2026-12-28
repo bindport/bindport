@@ -1,0 +1,41 @@
+{
+  "worktree": {
+    "setup": "./scripts/setup-worktree.sh",
+    "servicePorts": {
+      "portScript": "./scripts/bindport-port.sh"
+    }
+  },
+  "scripts": {
+    "dashboard": {
+      "type": "service",
+      "command": "bindport run dashboard -- mise run dev-dashboard-static"
+    },
+    "docs": {
+      "type": "service",
+      "command": "bindport run docs -- mise exec -- sh -c 'exec ../scripts/docs-serve.sh -n 127.0.0.1 -p \"$PORT\"'"
+    },
+    "check": {
+      "command": "mise run fmt && mise run clippy"
+    },
+    "test": {
+      "command": "mise run test"
+    },
+    "ci": {
+      "command": "flock \"$(git rev-parse --path-format=absolute --git-common-dir)/bindport-ci.lock\" mise run ci"
+    }
+  },
+  "metadataGeneration": {
+    "title": {
+      "instructions": "Name the area first (registry, runner, dashboard, adapters, cli, docs, ci, deps or dev), then the task in a few words. Do not start with a verb."
+    },
+    "branchName": {
+      "instructions": "Use <type>/<short-description> in lowercase kebab-case. Types: feature, fix, docs, test, refactor, build, ci, deps, chore. Example: fix/health-probe-deadline."
+    },
+    "commitMessage": {
+      "instructions": "Use <type>: <imperative summary> with one of the types feat, fix, perf, refactor, docs, test, ci, build, deps or chore. Keep the subject to 72 characters or fewer with no trailing period. Add a body only to explain why. Do not add attribution trailers."
+    },
+    "pullRequest": {
+      "instructions": "Use the same title style as commit subjects. In the body, state what changes and why, then how it was tested. List anything deliberately left out of scope. Do not add attribution footers."
+    }
+  }
+}
