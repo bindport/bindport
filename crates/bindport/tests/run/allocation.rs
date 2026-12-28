@@ -92,15 +92,16 @@ fn runner_retries_once_when_assigned_port_is_claimed_after_spawn() {
     let registry_path = temp_registry_path("allocation-retry-registry");
     let root = temp_test_dir("allocation-retry-root");
     let marker_path = temp_path("allocation-retry-marker");
-    let pid_path = temp_path("allocation-retry-pid");
+    let held_path = temp_path("allocation-retry-held");
     let marker_arg = marker_path.display().to_string();
-    let pid_arg = pid_path.display().to_string();
+    let held_arg = held_path.display().to_string();
 
     fs::write(
         root.join(".bindport.toml"),
         "project = \"retry-project\"\nservice = \"web\"\ndefault_range = \"29400-29401\"\nskip_ports = []\n",
     )
     .expect("write project config");
+    let port_holder = hold_port_named_in(&marker_path, &held_path);
 
     let output = bindport_with_registry(&registry_path)
         .current_dir(&root)
@@ -110,31 +111,24 @@ fn runner_retries_once_when_assigned_port_is_claimed_after_spawn() {
             "-c",
             concat!(
                 "if [ ! -f \"$1\" ]; then ",
-                "python3 -c 'import os,socket,sys,time; from pathlib import Path; ",
-                "s=socket.socket(); ",
-                "s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); ",
-                "s.bind((\"127.0.0.1\", int(sys.argv[1]))); ",
-                "s.listen(); ",
-                "Path(sys.argv[2]).write_text(str(os.getpid())); ",
-                "Path(sys.argv[3]).write_text(sys.argv[1]); ",
-                "time.sleep(5)' \"$PORT\" \"$2\" \"$1\" & ",
+                "printf '%s' \"$PORT\" > \"$1.tmp\"; mv \"$1.tmp\" \"$1\"; ",
                 "i=0; ",
-                "while [ ! -f \"$1\" ] && [ \"$i\" -lt 100 ]; do ",
+                "while [ ! -f \"$2\" ] && [ \"$i\" -lt 100 ]; do ",
                 "i=$((i + 1)); sleep 0.02; ",
                 "done; ",
-                "[ -f \"$1\" ] || exit 99; ",
+                "[ -f \"$2\" ] || exit 99; ",
                 "exit 98; ",
                 "fi; ",
                 "printf '%s' \"$PORT\"",
             ),
             "sh",
             &marker_arg,
-            &pid_arg,
+            &held_arg,
         ])
         .output()
         .expect("run bindport");
 
-    terminate_process_from_file(&pid_path);
+    drop(port_holder.join().expect("port holder"));
 
     assert!(
         output.status.success(),

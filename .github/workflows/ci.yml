@@ -103,8 +103,17 @@ jobs:
         run: scripts/docs-build.sh
 
   macos:
-    name: macos compatibility
-    runs-on: macos-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple Silicon runners are often unavailable, which cancels the job.
+        # Pull requests use Intel; pushes to main also cover Apple Silicon.
+        include: >-
+          ${{ github.event_name == 'push'
+          && fromJSON('[{"name":"macos compatibility","os":"macos-15-intel"},{"name":"macos arm64","os":"macos-latest"}]')
+          || fromJSON('[{"name":"macos compatibility","os":"macos-15-intel"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
