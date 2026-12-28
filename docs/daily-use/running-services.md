@@ -244,5 +244,5 @@ treat BindPort as a transparent wrapper around the dev command.
 
 BindPort probes a port, releases the probe listener, then starts the child.
 Another process can still claim the port before the child binds. BindPort
-retries once when the child fails immediately and the assigned port is then
-occupied.
+makes up to three retries after the initial attempt when the child fails
+immediately and the assigned port is then occupied.

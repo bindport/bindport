@@ -84,8 +84,9 @@ If the selected port is unexpected:
 3. Run `bindport doctor` to see the next candidate and listener conflicts.
 4. Check whether another process claimed the port after BindPort's probe.
 
-BindPort retries once when a child fails immediately and the assigned port is
-then occupied, but it cannot prevent every external race.
+BindPort makes up to three retries after the initial attempt when a child fails
+immediately and the assigned port is then occupied, but it cannot prevent every
+external race.
 
 ## URL Issues
 

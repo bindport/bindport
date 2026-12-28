@@ -75,9 +75,9 @@ Optional platform commands are:
 BindPort probes TCP loopback on IPv4 and IPv6, then releases the probe listener
 before starting a child. Reservations are SQLite coordination and likewise do
 not retain an OS listener. Another process can claim the port during that gap.
-An ordinary allocation can retry once after an immediate occupied-port startup
-failure; an unavailable reserved port fails without silently renumbering it.
-UDP availability is not checked.
+An ordinary allocation can make up to three retries after the initial attempt
+on immediate occupied-port startup failures; an unavailable reserved port fails
+without silently renumbering it. UDP availability is not checked.
 
 Linux and macOS are Unix platforms for runner purposes. The wrapper forwards
 SIGINT and SIGTERM to its child. A normal child exit is passed through; a child

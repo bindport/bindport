@@ -13,6 +13,10 @@ fn root_request_serves_dashboard_html() {
     assert!(text.contains("BindPort Dashboard"));
     assert!(text.contains("/assets/app.css"));
     assert!(text.contains("/assets/app.js"));
+    assert!(
+        text.find("/assets/requests.js").expect("requests script")
+            < text.find("/assets/app.js").expect("app script")
+    );
     assert!(text.contains("service-search"));
     assert!(text.contains("data-state-filter=\"active\""));
     assert!(text.contains("auth-token"));
@@ -30,7 +34,13 @@ fn asset_routes_serve_embedded_dashboard_files() {
     let css = String::from_utf8(css.into_bytes()).expect("css utf8");
     let js = response_for_request(&test_request("/assets/app.js"), &options);
     let js = String::from_utf8(js.into_bytes()).expect("js utf8");
+    let requests = response_for_request(&test_request("/assets/requests.js"), &options);
+    let requests = String::from_utf8(requests.into_bytes()).expect("requests utf8");
 
+    assert!(requests.starts_with("HTTP/1.1 200 OK"));
+    assert!(requests.contains("text/javascript"));
+    assert!(requests.contains("/api/clean/"));
+    assert!(requests.contains("/api/status"));
     assert!(css.starts_with("HTTP/1.1 200 OK"));
     assert!(css.contains("text/css"));
     assert!(css.contains(".state-active"));
@@ -39,7 +49,6 @@ fn asset_routes_serve_embedded_dashboard_files() {
     assert!(js.contains("text/javascript"));
     assert!(js.contains("REFRESH_INTERVAL_MS = 5000"));
     assert!(js.contains("refreshStatus"));
-    assert!(js.contains("/api/clean/"));
     assert!(js.contains("data-clean-state"));
     assert!(js.contains("{ key: \"conflict\", label: \"Conflict\" }"));
     assert!(js.contains("<dt>Port</dt>"));
@@ -60,6 +69,7 @@ fn static_dir_serves_assets_and_injects_dev_reload() {
     .expect("write index");
     fs::write(static_dir.join("app.css"), ".custom { color: red; }").expect("write css");
     fs::write(static_dir.join("app.js"), "console.log('custom');").expect("write js");
+    fs::write(static_dir.join("requests.js"), "console.log('requests');").expect("write requests");
     fs::write(static_dir.join("dev-reload.js"), "console.log('reload');")
         .expect("write dev reload");
     let options = DashboardOptions {
@@ -83,6 +93,10 @@ fn static_dir_serves_assets_and_injects_dev_reload() {
     let js = response_for_request(&test_request("/assets/app.js"), &options);
     let js = String::from_utf8(js.into_bytes()).expect("js utf8");
     assert!(js.contains("console.log('custom');"));
+
+    let requests = response_for_request(&test_request("/assets/requests.js"), &options);
+    let requests = String::from_utf8(requests.into_bytes()).expect("requests utf8");
+    assert!(requests.contains("console.log('requests');"));
 
     #[cfg(debug_assertions)]
     {

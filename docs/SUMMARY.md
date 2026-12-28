@@ -41,5 +41,6 @@
 
 # Project
 
+- [Development Worktrees](project/development.md)
 - [Docs Site and AI Discovery](project/docs-site.md)
 - [Release Process](project/release.md)

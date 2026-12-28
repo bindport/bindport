@@ -61,6 +61,15 @@ Don't mutate state outside the working tree without being told to.
 
 ---
 
+## Workspaces
+- One worktree, one branch, one pull request, one stated scope. Branch from `origin/main`.
+- Keep the main checkout clean and on `main`. Plan there; edit in a worktree.
+- Put unrelated findings in the backlog or a new worktree, not in the current branch.
+- Exception to section 5: commit locally on the feature branch you were given, so finished work is never left uncommitted. Pushing, opening pull requests, and merging still need explicit instruction.
+- Run development builds with `cargo run`, from inside this repository. Running `target/debug/bindport` directly skips the per-worktree state directory and writes to the shared registry.
+
+Setup and local ports: `docs/project/development.md`.
+
 ## Project Commands
 - Build: `cargo build --release --locked`
 - Test: `cargo test --all-targets`

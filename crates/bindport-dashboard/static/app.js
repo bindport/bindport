@@ -25,6 +25,7 @@ let searchQuery = "";
 let activeStateFilter = "all";
 let activeView = "services";
 let dashboardToken = sessionStorage.getItem(TOKEN_STORAGE_KEY) || "";
+let dashboardGeneration = 0;
 let refreshTimer = null;
 const expandedServiceKeys = new Set();
 const expandedHookKeys = new Set();
@@ -116,6 +117,7 @@ function setActionStatus(message, failed = false) {
 }
 
 function setDashboardToken(token) {
+  dashboardGeneration += 1;
   dashboardToken = token;
   if (dashboardToken) {
     sessionStorage.setItem(TOKEN_STORAGE_KEY, dashboardToken);
@@ -123,6 +125,14 @@ function setDashboardToken(token) {
     sessionStorage.removeItem(TOKEN_STORAGE_KEY);
   }
   updateTokenLogoutVisibility();
+  expandedServiceKeys.clear();
+  expandedHookKeys.clear();
+  lastSnapshot = null;
+  lastRefreshAt = null;
+  setActionStatus("");
+  setRefreshMeta("Checking dashboard access...");
+  content.className = "empty";
+  content.textContent = "Checking dashboard access...";
 }
 
 function updateTokenLogoutVisibility() {
@@ -622,54 +632,6 @@ content.addEventListener("click", async (event) => {
   resetCopyButton(button, previous);
 });
 
-async function cleanRegistryEntries(state, button) {
-  const count = stateCount(state);
-  const label = stateLabel(state);
-  if (count === 0 || !window.confirm(`Remove ${count} ${label} registry entries?`)) {
-    return;
-  }
-
-  const previous = {
-    html: button.innerHTML,
-    label: button.getAttribute("aria-label"),
-    title: button.getAttribute("title")
-  };
-  button.disabled = true;
-  setActionStatus("");
-
-  try {
-    const headers = {
-      [CLEAN_ACTION_HEADER]: "clean"
-    };
-    if (dashboardToken) {
-      headers.Authorization = `Bearer ${dashboardToken}`;
-    }
-    const response = await fetch(`/api/clean/${state}`, {
-      cache: "no-store",
-      headers,
-      method: "POST"
-    });
-    if (!response.ok) {
-      const error = new Error(`clean failed with status ${response.status}`);
-      error.status = response.status;
-      throw error;
-    }
-
-    const result = await response.json();
-    button.innerHTML = ICONS.check;
-    setActionStatus(`Removed ${result.leases} registry entries`);
-    await refreshStatus();
-  } catch (error) {
-    if (error.status === 401) {
-      authPanel.hidden = false;
-    }
-    button.innerHTML = ICONS.alert;
-    setActionStatus(error.message, true);
-  } finally {
-    resetCopyButton(button, previous);
-  }
-}
-
 serviceSearch.addEventListener("input", () => {
   searchQuery = serviceSearch.value.trim().toLowerCase();
   renderLastSnapshot();
@@ -700,11 +662,6 @@ authForm.addEventListener("submit", (event) => {
 tokenLogout.addEventListener("click", () => {
   setDashboardToken("");
   authToken.value = "";
-  expandedServiceKeys.clear();
-  expandedHookKeys.clear();
-  lastSnapshot = null;
-  content.className = "empty";
-  content.textContent = "Checking dashboard access...";
   refreshStatus();
 });
 
@@ -729,38 +686,6 @@ function renderRefreshError(error) {
   setRefreshMeta(`Refresh failed: ${error.message}`, true);
   content.className = "error";
   content.textContent = `Dashboard status unavailable: ${error.message}`;
-}
-
-async function refreshStatus() {
-  if (refreshTimer) {
-    window.clearTimeout(refreshTimer);
-    refreshTimer = null;
-  }
-
-  try {
-    const headers = {};
-    if (dashboardToken) {
-      headers.Authorization = `Bearer ${dashboardToken}`;
-    }
-    const response = await fetch("/api/status", {
-      cache: "no-store",
-      headers
-    });
-    if (!response.ok) {
-      const error = new Error(`status ${response.status}`);
-      error.status = response.status;
-      throw error;
-    }
-
-    const snapshot = await response.json();
-    lastSnapshot = snapshot;
-    lastRefreshAt = new Date();
-    render(snapshot);
-  } catch (error) {
-    renderRefreshError(error);
-  } finally {
-    refreshTimer = window.setTimeout(refreshStatus, REFRESH_INTERVAL_MS);
-  }
 }
 
 refreshStatus();

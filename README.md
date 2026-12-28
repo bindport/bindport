@@ -115,9 +115,9 @@ Unix signal termination is reported as `128 + signal`; BindPort-owned failures
 use `1`, which is not reserved from children. See the
 [CLI stability contract](docs/reference/cli-stability.md). The
 runner is probe-then-spawn, so another process can still claim the port
-before the child binds. BindPort retries once with another port when the child
-fails immediately and the assigned port is then occupied; stronger lease-based
-coordination remains future work.
+before the child binds. BindPort makes up to three retries after the initial
+attempt, using another port when the child fails immediately and the assigned
+port is then occupied; stronger lease-based coordination remains future work.
 
 From a source checkout, use Cargo directly:
 
@@ -159,6 +159,10 @@ cargo clippy --all-targets -- -D warnings
 cargo test --all-targets
 cargo build --release --locked
 ```
+
+Dashboard browser-logic tests run through `cargo test` and require Node.js from
+the pinned `mise` toolchain. They use Node's built-in test runner, without npm
+packages.
 
 The same local checks are available through `mise`:
 
