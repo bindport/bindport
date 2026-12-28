@@ -1,0 +1,15 @@
+# Used by an installed BindPort release to run this repository's dev servers.
+# Leave out `command`, and keep `path` away from the root and crates/bindport:
+# tests start the development build there and would launch the service instead.
+project = "bindport"
+
+[[services]]
+name = "dashboard"
+path = "crates/bindport-dashboard"
+health_url = "http://127.0.0.1:{port}/"
+env.BINDPORT_DASHBOARD_PORT = "{port}"
+
+[[services]]
+name = "docs"
+path = "docs"
+health_url = "http://127.0.0.1:{port}/"
