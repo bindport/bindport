@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
 
       - name: Install mise
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
         with:
           version: 2026.9.2
           sha256: 2950f8e1c59f3d9716bc3ee7d9242de94f9ab4054d97e65e12f2e67867c5f8fd
@@ -37,7 +37,7 @@ jobs:
         run: rustup component add rustfmt clippy
 
       - name: Cargo cache
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Install Cargo-based CI tools
         run: |
@@ -74,22 +74,7 @@ jobs:
 
       - name: Check dependency substitutions
         if: ${{ !cancelled() }}
-        run: |
-          set -euo pipefail
-
-          for package in zmij yaml_serde libyaml-rs; do
-            if cargo tree --locked -p "$package" >/dev/null 2>&1; then
-              echo "banned dependency present: $package" >&2
-              exit 1
-            fi
-          done
-
-          for package in ryu serde_yaml_ng unsafe-libyaml; do
-            if ! cargo tree --locked -p "$package" >/dev/null 2>&1; then
-              echo "required dependency missing: $package" >&2
-              exit 1
-            fi
-          done
+        run: scripts/check-dependencies.sh
 
       - name: Scan for leaked secrets
         if: ${{ !cancelled() }}
@@ -137,7 +122,7 @@ jobs:
           package-manager-cache: false
 
       - name: Cargo cache
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
