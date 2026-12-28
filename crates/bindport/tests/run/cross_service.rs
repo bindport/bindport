@@ -66,18 +66,13 @@ fn record_active_sibling(
         .expect("record active sibling");
 }
 
-fn guarded_loopback_ports(count: usize) -> (Vec<TcpListener>, Vec<u16>) {
-    let listeners = (0..count)
-        .map(|_| TcpListener::bind(("127.0.0.1", 0)).expect("bind test port"))
-        .collect::<Vec<_>>();
-    let ports = listeners
-        .iter()
-        .map(|listener| listener.local_addr().expect("local address").port())
-        .collect();
+fn guarded_loopback_ports(count: u16) -> (Vec<TcpListener>, Vec<u16>) {
+    let listeners = claim_ports(count);
+    let ports = listeners.iter().map(listener_port).collect();
     (listeners, ports)
 }
 
-fn free_loopback_ports(count: usize) -> Vec<u16> {
+fn free_loopback_ports(count: u16) -> Vec<u16> {
     guarded_loopback_ports(count).1
 }
 

@@ -40,18 +40,8 @@ fn lookup_port(registry_path: &Path, root: &Path) -> u16 {
 }
 
 fn free_loopback_range() -> (u16, u16) {
-    loop {
-        let first = TcpListener::bind(("127.0.0.1", 0)).expect("bind first range port");
-        let start = first.local_addr().expect("first address").port();
-        let Some(end) = start.checked_add(1) else {
-            continue;
-        };
-        if let Ok(second) = TcpListener::bind(("127.0.0.1", end)) {
-            drop(second);
-            drop(first);
-            return (start, end);
-        }
-    }
+    let listeners = claim_ports(2);
+    (listener_port(&listeners[0]), listener_port(&listeners[1]))
 }
 
 fn status_json(registry_path: &Path, root: &Path) -> Value {

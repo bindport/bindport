@@ -21,7 +21,15 @@ fn dash_dash_runs_child_with_assigned_port() {
 #[test]
 fn runner_preserves_child_exit_code() {
     let registry_path = temp_registry_path("exit-code");
+    let root = temp_test_dir("exit-code-root");
+    let port = free_loopback_port();
+    fs::write(
+        root.join(".bindport.toml"),
+        format!("default_range = \"{port}-{port}\"\nskip_ports = []\n"),
+    )
+    .expect("write config");
     let status = bindport_with_registry(&registry_path)
+        .current_dir(&root)
         .args(["--", "sh", "-c", "exit 37"])
         .status()
         .expect("run bindport");

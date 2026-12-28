@@ -102,6 +102,5 @@ pub fn record_registry_service(registry_path: &Path, service: &str, port: u16) {
 }
 
 pub fn free_loopback_port() -> u16 {
-    let listener = TcpListener::bind(("127.0.0.1", 0)).expect("bind ephemeral port");
-    listener.local_addr().expect("local addr").port()
+    listener_port(&claim_ports(1)[0])
 }

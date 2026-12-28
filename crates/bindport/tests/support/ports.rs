@@ -2,28 +2,47 @@
 
 use super::*;
 
-pub fn guarded_port_range() -> (Vec<TcpListener>, u16, u16) {
-    const SIZE: u16 = 8;
+// Below the ephemeral range on Linux and macOS, so the kernel cannot give a
+// port to another socket after a test drops its guard. Also clear of BindPort's
+// default range and dashboard port.
+const TEST_PORTS: std::ops::Range<u32> = 20_000..27_000;
 
+/// Listens on `size` contiguous ports that no other test in this process gets.
+pub fn claim_ports(size: u16) -> Vec<TcpListener> {
+    static CLAIMED: AtomicU32 = AtomicU32::new(0);
+
+    let size = u32::from(size);
+    let available = TEST_PORTS.end - TEST_PORTS.start;
+    let process_offset = std::process::id().wrapping_mul(977) % available;
     for _ in 0..1_000 {
-        let first = TcpListener::bind(("127.0.0.1", 0)).expect("first port");
-        let start = first.local_addr().expect("first address").port();
-        let Some(end) = start.checked_add(SIZE - 1) else {
+        let claimed = CLAIMED.fetch_add(size, Ordering::Relaxed);
+        let start = TEST_PORTS.start + (process_offset + claimed) % available;
+        if start + size > TEST_PORTS.end {
             continue;
-        };
-        let mut listeners = vec![first];
-        for port in (start + 1)..=end {
-            let Ok(listener) = TcpListener::bind(("127.0.0.1", port)) else {
-                break;
-            };
-            listeners.push(listener);
         }
-        if listeners.len() == usize::from(SIZE) {
-            return (listeners, start, end);
+        let listeners = (start..start + size)
+            .map_while(|port| {
+                let port = u16::try_from(port).expect("test port");
+                TcpListener::bind(("127.0.0.1", port)).ok()
+            })
+            .collect::<Vec<_>>();
+        if listeners.len() == size as usize {
+            return listeners;
         }
     }
 
-    panic!("could not claim {SIZE} contiguous loopback ports");
+    panic!("could not claim {size} contiguous loopback ports");
+}
+
+pub fn listener_port(listener: &TcpListener) -> u16 {
+    listener.local_addr().expect("listener address").port()
+}
+
+pub fn guarded_port_range() -> (Vec<TcpListener>, u16, u16) {
+    let listeners = claim_ports(8);
+    let start = listener_port(&listeners[0]);
+    let end = listener_port(&listeners[7]);
+    (listeners, start, end)
 }
 
 /// Waits for a child to write its port to `request`, then listens on that port

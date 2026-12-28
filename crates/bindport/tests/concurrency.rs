@@ -17,29 +17,14 @@ struct TestPortRange {
 
 impl TestPortRange {
     fn claim(size: u16) -> Self {
-        for _ in 0..1_000 {
-            let first = TcpListener::bind(("127.0.0.1", 0)).expect("bind first test port");
-            let start = first.local_addr().expect("first test address").port();
-            let Some(end) = start.checked_add(size - 1) else {
-                continue;
-            };
-            let mut listeners = vec![first];
-            for port in (start + 1)..=end {
-                let Ok(listener) = TcpListener::bind(("127.0.0.1", port)) else {
-                    break;
-                };
-                listeners.push(listener);
-            }
-            if listeners.len() == usize::from(size) {
-                return Self {
-                    listeners,
-                    start,
-                    end,
-                };
-            }
+        let listeners = claim_ports(size);
+        let start = listener_port(&listeners[0]);
+        let end = listener_port(&listeners[listeners.len() - 1]);
+        Self {
+            listeners,
+            start,
+            end,
         }
-
-        panic!("could not claim {size} contiguous loopback ports");
     }
 
     fn config_range(&self) -> String {
