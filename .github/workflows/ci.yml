@@ -103,8 +103,16 @@ jobs:
         run: scripts/docs-build.sh
 
   macos:
-    name: macos compatibility
-    runs-on: macos-latest
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos compatibility
+            os: macos-latest
+          - name: macos intel trial
+            os: macos-15-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
