@@ -8,6 +8,7 @@ use std::{
 
 mod assets;
 mod auth;
+mod browser;
 mod clean;
 mod request;
 mod response;
