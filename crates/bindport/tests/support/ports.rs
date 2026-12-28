@@ -2,13 +2,16 @@
 
 use super::*;
 
-// Below the ephemeral range on Linux and macOS, so the kernel cannot give a
-// port to another socket after a test drops its guard. Also clear of BindPort's
-// default range and dashboard port.
+// Below the ephemeral range on Linux and macOS, so the kernel cannot give these
+// ports to another socket. Also clear of BindPort's default range and dashboard
+// port.
 const TEST_PORTS: std::ops::Range<u32> = 20_000..27_000;
 
-/// Listens on `size` contiguous ports that no other test in this process gets.
-pub fn claim_ports(size: u16) -> Vec<TcpListener> {
+/// Picks `size` contiguous free ports that no other test in this process gets.
+///
+/// Never listens on them. On macOS a process spawned by another test can inherit
+/// a new listener and keep its port busy after the listener is dropped here.
+pub fn free_port_range(size: u16) -> (u16, u16) {
     static CLAIMED: AtomicU32 = AtomicU32::new(0);
 
     let size = u32::from(size);
@@ -17,32 +20,36 @@ pub fn claim_ports(size: u16) -> Vec<TcpListener> {
     for _ in 0..1_000 {
         let claimed = CLAIMED.fetch_add(size, Ordering::Relaxed);
         let start = TEST_PORTS.start + (process_offset + claimed) % available;
-        if start + size > TEST_PORTS.end {
+        let end = start + size - 1;
+        if end >= TEST_PORTS.end {
             continue;
         }
-        let listeners = (start..start + size)
-            .map_while(|port| {
-                let port = u16::try_from(port).expect("test port");
-                TcpListener::bind(("127.0.0.1", port)).ok()
-            })
-            .collect::<Vec<_>>();
-        if listeners.len() == size as usize {
-            return listeners;
+        let start = u16::try_from(start).expect("test port");
+        let end = u16::try_from(end).expect("test port");
+        if (start..=end).all(nothing_listens_on) {
+            return (start, end);
         }
     }
 
-    panic!("could not claim {size} contiguous loopback ports");
+    panic!("could not find {size} contiguous free loopback ports");
 }
 
-pub fn listener_port(listener: &TcpListener) -> u16 {
-    listener.local_addr().expect("listener address").port()
+pub fn free_loopback_port() -> u16 {
+    free_port_range(1).0
 }
 
-pub fn guarded_port_range() -> (Vec<TcpListener>, u16, u16) {
-    let listeners = claim_ports(8);
-    let start = listener_port(&listeners[0]);
-    let end = listener_port(&listeners[7]);
-    (listeners, start, end)
+fn nothing_listens_on(port: u16) -> bool {
+    TcpStream::connect(("127.0.0.1", port)).is_err() && TcpStream::connect(("::1", port)).is_err()
+}
+
+pub fn hold_port(port: u16) -> TcpListener {
+    TcpListener::bind(("127.0.0.1", port)).expect("hold test port")
+}
+
+/// Returns a range whose first port is busy while the listener is held.
+pub fn guarded_port_range() -> (TcpListener, u16, u16) {
+    let (start, end) = free_port_range(8);
+    (hold_port(start), start, end)
 }
 
 /// Waits for a child to write its port to `request`, then listens on that port
@@ -60,7 +67,7 @@ pub fn hold_port_named_in(request: &Path, held: &Path) -> thread::JoinHandle<Tcp
             .expect("requested port")
             .parse::<u16>()
             .expect("port number");
-        let listener = TcpListener::bind(("127.0.0.1", port)).expect("hold requested port");
+        let listener = hold_port(port);
         fs::write(held, "").expect("held marker");
         listener
     })

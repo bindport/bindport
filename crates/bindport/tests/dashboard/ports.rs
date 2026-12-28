@@ -9,7 +9,7 @@ fn dashboard_falls_back_when_preferred_port_is_busy() {
         .local_addr()
         .expect("busy dashboard port")
         .port();
-    let (mut fallback_guards, range_start, range_end) = guarded_port_range();
+    let (_busy_port, range_start, range_end) = guarded_port_range();
     let registry_path = temp_registry_path("dashboard-fallback-registry");
     let root = temp_test_dir("dashboard-fallback-root");
     fs::write(
@@ -18,7 +18,6 @@ fn dashboard_falls_back_when_preferred_port_is_busy() {
     )
     .expect("write dashboard fallback config");
 
-    fallback_guards.truncate(1);
     let mut command = bindport_with_registry(&registry_path);
     command.current_dir(&root);
     let preferred_port_arg = preferred_port.to_string();

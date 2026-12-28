@@ -8,7 +8,7 @@ fn reserve_all_supports_out_of_declaration_order_sibling_startup() {
     let root = temp_test_dir("sibling-reserve-all-root")
         .canonicalize()
         .expect("root");
-    let (mut range_guards, range_start, range_end) = guarded_port_range();
+    let (_busy_port, range_start, range_end) = guarded_port_range();
     fs::write(
         root.join(".bindport.toml"),
         format!(
@@ -29,7 +29,6 @@ env.API_PORT = "{{services.api.port}}"
     )
     .expect("write config");
 
-    range_guards.truncate(1);
     let reserve = bindport_with_registry(&registry_path)
         .current_dir(&root)
         .args(["reserve", "--all"])

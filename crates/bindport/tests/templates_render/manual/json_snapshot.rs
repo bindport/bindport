@@ -6,8 +6,7 @@ use crate::support::*;
 fn render_builtin_json_snapshot_template_writes_route_snapshot() {
     let registry_path = temp_registry_path("render-json-snapshot-registry");
     let root = temp_test_dir("render-json-snapshot-root");
-    let (mut port_guards, range_start, range_end) = guarded_port_range();
-    port_guards.truncate(1);
+    let (_busy_port, range_start, range_end) = guarded_port_range();
     fs::write(
         root.join(".bindport.toml"),
         format!(

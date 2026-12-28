@@ -10,18 +10,16 @@ use support::*;
 const CLIENT_TIMEOUT: Duration = Duration::from_secs(10);
 
 struct TestPortRange {
-    listeners: Vec<TcpListener>,
+    _busy_ports: [TcpListener; 2],
     start: u16,
     end: u16,
 }
 
 impl TestPortRange {
     fn claim(size: u16) -> Self {
-        let listeners = claim_ports(size);
-        let start = listener_port(&listeners[0]);
-        let end = listener_port(&listeners[listeners.len() - 1]);
+        let (start, end) = free_port_range(size);
         Self {
-            listeners,
+            _busy_ports: [hold_port(end - 1), hold_port(end)],
             start,
             end,
         }
@@ -29,13 +27,6 @@ impl TestPortRange {
 
     fn config_range(&self) -> String {
         format!("{}-{}", self.start, self.end)
-    }
-
-    fn open_allocation_window(&mut self) {
-        const GUARD_PORTS: usize = 2;
-        assert!(self.listeners.len() > GUARD_PORTS);
-        let guards = self.listeners.split_off(self.listeners.len() - GUARD_PORTS);
-        self.listeners = guards;
     }
 }
 
@@ -95,7 +86,7 @@ struct ClientOutput {
 #[test]
 fn concurrent_reserve_all_clients_are_idempotent_and_worktree_isolated() {
     let registry_path = temp_registry_path("concurrent-reserve-all");
-    let mut port_range = TestPortRange::claim(12);
+    let port_range = TestPortRange::claim(12);
     let roots = (0..3)
         .map(|index| {
             let root = temp_test_dir(&format!("concurrent-reserve-root-{index}"));
@@ -103,7 +94,6 @@ fn concurrent_reserve_all_clients_are_idempotent_and_worktree_isolated() {
             root.canonicalize().expect("canonical reservation root")
         })
         .collect::<Vec<_>>();
-    port_range.open_allocation_window();
 
     let commands = roots
         .iter()
@@ -159,7 +149,7 @@ fn concurrent_reserve_all_clients_are_idempotent_and_worktree_isolated() {
 #[test]
 fn concurrent_run_clients_get_unique_stable_ports_without_lost_records() {
     let registry_path = temp_registry_path("concurrent-run-allocation");
-    let mut port_range = TestPortRange::claim(16);
+    let port_range = TestPortRange::claim(16);
     let roots = distinct_run_roots(
         "concurrent-run-root",
         PortRange {
@@ -168,7 +158,6 @@ fn concurrent_run_clients_get_unique_stable_ports_without_lost_records() {
         },
         4,
     );
-    port_range.open_allocation_window();
 
     let commands = roots
         .iter()
@@ -242,7 +231,7 @@ fn concurrent_run_clients_get_unique_stable_ports_without_lost_records() {
 #[test]
 fn concurrent_run_claims_ports_before_children_report_them() {
     let registry_path = temp_registry_path("concurrent-run-preclaim");
-    let mut port_range = TestPortRange::claim(8);
+    let port_range = TestPortRange::claim(8);
     let range = PortRange {
         start: port_range.start,
         end: port_range.end,
@@ -258,7 +247,6 @@ fn concurrent_run_claims_ports_before_children_report_them() {
             guarded_scan_start,
         ],
     );
-    port_range.open_allocation_window();
 
     let mut clients = spawn_concurrently(
         roots
@@ -285,7 +273,7 @@ fn concurrent_run_claims_ports_before_children_report_them() {
 #[test]
 fn concurrent_reserved_runs_promote_original_leases_without_duplicates() {
     let registry_path = temp_registry_path("concurrent-promotion");
-    let mut port_range = TestPortRange::claim(12);
+    let port_range = TestPortRange::claim(12);
     let range = port_range.config_range();
     let roots = (0..4)
         .map(|index| {
@@ -294,7 +282,6 @@ fn concurrent_reserved_runs_promote_original_leases_without_duplicates() {
             root.canonicalize().expect("canonical promotion root")
         })
         .collect::<Vec<_>>();
-    port_range.open_allocation_window();
 
     let reservations = run_concurrent_outputs(
         roots

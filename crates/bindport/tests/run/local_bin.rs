@@ -27,7 +27,7 @@ fn configured_service_local_bin_search_stops_at_nested_workspace_root() {
         r#"{"name":"frontend","workspaces":["apps/*"]}"#,
     )
     .expect("write nested workspace package");
-    let (mut range_guards, range_start, range_end) = guarded_port_range();
+    let (_busy_port, range_start, range_end) = guarded_port_range();
     fs::write(
         root.join(".bindport.toml"),
         format!(
@@ -36,7 +36,6 @@ fn configured_service_local_bin_search_stops_at_nested_workspace_root() {
     )
     .expect("write config");
 
-    range_guards.truncate(1);
     let output = bindport_with_registry(&registry_path)
         .current_dir(&root)
         .env(

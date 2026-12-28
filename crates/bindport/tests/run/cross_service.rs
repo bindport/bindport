@@ -66,14 +66,9 @@ fn record_active_sibling(
         .expect("record active sibling");
 }
 
-fn guarded_loopback_ports(count: u16) -> (Vec<TcpListener>, Vec<u16>) {
-    let listeners = claim_ports(count);
-    let ports = listeners.iter().map(listener_port).collect();
-    (listeners, ports)
-}
-
 fn free_loopback_ports(count: u16) -> Vec<u16> {
-    guarded_loopback_ports(count).1
+    let (start, end) = free_port_range(count);
+    (start..=end).collect()
 }
 
 #[test]
@@ -82,7 +77,7 @@ fn configured_templates_expand_every_active_and_reserved_sibling_field() {
     let root = temp_test_dir("sibling-fields-root")
         .canonicalize()
         .expect("canonical root");
-    let (mut port_guards, ports) = guarded_loopback_ports(3);
+    let ports = free_loopback_ports(3);
     let api = scoped_identity(&root, "sibling-fields", "api");
     let database = scoped_identity(&root, "sibling-fields", "database");
     record_active_sibling(
@@ -121,7 +116,6 @@ env.RESERVED_FIELDS = "{{services.database.port}}|{{services.database.host}}|{{s
     )
     .expect("write config");
 
-    drop(port_guards.pop().expect("consumer port guard"));
     let output = bindport_with_registry(&registry_path)
         .current_dir(&root)
         .args(["run", "consumer"])
@@ -150,7 +144,7 @@ fn repeated_sibling_references_remain_one_startup_snapshot_while_child_runs() {
         .expect("root");
     let ready = root.join("ready");
     let continue_file = root.join("continue");
-    let (mut port_guards, ports) = guarded_loopback_ports(3);
+    let ports = free_loopback_ports(3);
     let api = scoped_identity(&root, "sibling-snapshot", "api");
     reserve_sibling(&registry_path, &api, ports[0], None, None, None);
     fs::write(
@@ -172,7 +166,6 @@ env.API_VALUES = "{{services.api.port}}|{{services.api.port}}|{{services.api.url
     )
     .expect("write config");
 
-    drop(port_guards.pop().expect("consumer port guard"));
     let mut child = bindport_with_registry(&registry_path)
         .current_dir(&root)
         .args(["run", "consumer"])
@@ -232,7 +225,7 @@ fn sibling_references_are_isolated_by_project_and_exact_worktree_scope() {
     let second_root = temp_test_dir("sibling-scope-second")
         .canonicalize()
         .expect("second root");
-    let (mut port_guards, ports) = guarded_loopback_ports(5);
+    let ports = free_loopback_ports(5);
     reserve_sibling(
         &registry_path,
         &scoped_identity(&first_root, "scope-project", "api"),
@@ -258,14 +251,10 @@ fn sibling_references_are_isolated_by_project_and_exact_worktree_scope() {
         None,
     );
 
-    let consumer_guards = port_guards.split_off(3);
-    for ((root, consumer_port, expected), consumer_guard) in [
+    for (root, consumer_port, expected) in [
         (&first_root, ports[3], ports[0]),
         (&second_root, ports[4], ports[1]),
-    ]
-    .into_iter()
-    .zip(consumer_guards)
-    {
+    ] {
         fs::write(
             root.join(".bindport.toml"),
             format!(
@@ -273,7 +262,6 @@ fn sibling_references_are_isolated_by_project_and_exact_worktree_scope() {
             ),
         )
         .expect("write config");
-        drop(consumer_guard);
         let output = bindport_with_registry(&registry_path)
             .current_dir(root)
             .args(["run", "consumer"])
@@ -495,8 +483,7 @@ fn sibling_syntax_is_narrow_and_brace_escaping_remains_compatible() {
 
     let registry_path = temp_registry_path("sibling-escaped-registry");
     let root = temp_test_dir("sibling-escaped-root");
-    let (port_guards, ports) = guarded_loopback_ports(1);
-    let port = ports[0];
+    let port = free_loopback_port();
     fs::write(
         root.join(".bindport.toml"),
         format!(
@@ -504,7 +491,6 @@ fn sibling_syntax_is_narrow_and_brace_escaping_remains_compatible() {
         ),
     )
     .expect("write config");
-    drop(port_guards);
     let output = bindport_with_registry(&registry_path)
         .current_dir(&root)
         .args([

@@ -100,7 +100,3 @@ pub fn record_registry_service(registry_path: &Path, service: &str, port: u16) {
         })
         .expect("record registry service");
 }
-
-pub fn free_loopback_port() -> u16 {
-    listener_port(&claim_ports(1)[0])
-}
