@@ -3,7 +3,10 @@
 use super::*;
 use std::{
     net::{Shutdown, TcpListener},
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     thread,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -182,13 +185,16 @@ fn start_raw_health_server(response: Vec<u8>) -> u16 {
 }
 
 fn temp_registry_path(name: &str) -> PathBuf {
+    static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("clock")
         .as_nanos();
+    let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
 
     env::temp_dir().join(format!(
-        "bindport-registry-{name}-{}-{now}.sqlite",
+        "bindport-registry-{name}-{}-{now}-{id}.sqlite",
         std::process::id()
     ))
 }
