@@ -1,0 +1,4 @@
+# Keep development builds out of the registry, dashboard state, and hook
+# approvals that an installed BindPort shares across projects.
+[env]
+XDG_STATE_HOME = { value = "target/dev-state", relative = true, force = true }

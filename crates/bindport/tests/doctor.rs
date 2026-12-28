@@ -352,3 +352,22 @@ fn doctor_caps_os_listener_conflict_scan_for_wide_ranges() {
 
     assert!(stdout.contains("scanned first 1024 of 37036 ports"));
 }
+
+#[test]
+fn cargo_started_builds_keep_state_out_of_the_shared_directory() {
+    let home = temp_test_dir("dev-state-home");
+
+    let output = bindport()
+        .env_remove(REGISTRY_PATH_ENV)
+        .env("HOME", &home)
+        .arg("doctor")
+        .output()
+        .expect("run bindport doctor");
+
+    let stdout = String::from_utf8(output.stdout).expect("stdout");
+    assert!(
+        stdout.contains("target/dev-state/bindport/registry.sqlite (ok)"),
+        "development builds must use the state directory set in .cargo/config.toml: {stdout}"
+    );
+    assert!(!home.join(".local").exists());
+}
