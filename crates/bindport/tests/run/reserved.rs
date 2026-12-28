@@ -331,7 +331,7 @@ fn reserved_startup_port_race_keeps_reservation_without_retrying() {
         .canonicalize()
         .expect("canonical root");
     let marker_path = root.join("race-port");
-    let pid_path = root.join("listener-pid");
+    let held_path = root.join("race-port-held");
     let (range_start, range_end) = free_loopback_range();
     fs::write(
         root.join(".bindport.toml"),
@@ -341,6 +341,7 @@ fn reserved_startup_port_race_keeps_reservation_without_retrying() {
     )
     .expect("write config");
     let reserved_port = reserve_all_port(&registry_path, &root);
+    let port_holder = hold_port_named_in(&marker_path, &held_path);
 
     let output = bindport_with_registry(&registry_path)
         .current_dir(&root)
@@ -352,31 +353,24 @@ fn reserved_startup_port_race_keeps_reservation_without_retrying() {
             "-c",
             concat!(
                 "if [ ! -f \"$1\" ]; then ",
-                "python3 -c 'import os,socket,sys,time; from pathlib import Path; ",
-                "s=socket.socket(); ",
-                "s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); ",
-                "s.bind((\"127.0.0.1\", int(sys.argv[1]))); ",
-                "s.listen(); ",
-                "Path(sys.argv[2]).write_text(str(os.getpid())); ",
-                "Path(sys.argv[3]).write_text(sys.argv[1]); ",
-                "time.sleep(5)' \"$PORT\" \"$2\" \"$1\" & ",
+                "printf '%s' \"$PORT\" > \"$1.tmp\"; mv \"$1.tmp\" \"$1\"; ",
                 "i=0; ",
-                "while [ ! -f \"$1\" ] && [ \"$i\" -lt 100 ]; do ",
+                "while [ ! -f \"$2\" ] && [ \"$i\" -lt 100 ]; do ",
                 "i=$((i + 1)); sleep 0.02; ",
                 "done; ",
-                "[ -f \"$1\" ] || exit 99; ",
+                "[ -f \"$2\" ] || exit 99; ",
                 "exit 98; ",
                 "fi; ",
                 "printf '%s' \"$PORT\"",
             ),
             "sh",
             marker_path.to_str().expect("marker path"),
-            pid_path.to_str().expect("pid path"),
+            held_path.to_str().expect("held path"),
         ])
         .output()
         .expect("run reserved service");
 
-    terminate_process_from_file(&pid_path);
+    drop(port_holder.join().expect("port holder"));
 
     assert_eq!(output.status.code(), Some(98));
     assert!(output.stdout.is_empty(), "reserved run silently retried");

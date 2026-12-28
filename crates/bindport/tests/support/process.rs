@@ -9,18 +9,6 @@ pub fn send_signal(pid: u32, signal: libc::c_int) {
 }
 
 #[cfg(unix)]
-pub fn terminate_process_from_file(path: &Path) {
-    let Ok(pid) = fs::read_to_string(path) else {
-        return;
-    };
-    let Ok(pid) = pid.trim().parse::<libc::pid_t>() else {
-        return;
-    };
-
-    let _ = unsafe { libc::kill(pid, libc::SIGTERM) };
-}
-
-#[cfg(unix)]
 pub fn write_executable(path: &Path, contents: &str) {
     use std::os::unix::fs::PermissionsExt;
 
