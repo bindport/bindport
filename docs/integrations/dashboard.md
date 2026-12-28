@@ -156,6 +156,7 @@ The dashboard serves:
 - `GET /` - embedded dashboard HTML shell.
 - `GET /assets/app.css` - embedded dashboard stylesheet.
 - `GET /assets/app.js` - embedded dashboard client script.
+- `GET /assets/requests.js` - embedded dashboard request script, loaded before app.js.
 - `GET /api/status` - JSON registry snapshot, matching `bindport status --json`.
 - `POST /api/clean` - remove stopped and stale registry entries.
 - `POST /api/clean/stopped` - remove stopped registry entries.

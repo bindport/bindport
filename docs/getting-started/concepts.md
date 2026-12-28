@@ -106,5 +106,5 @@ A normal wrapped service lifecycle looks like this:
 6. Mark the run stopped when the child exits.
 
 If the assigned port is claimed between the probe and child startup, BindPort
-retries once with another port when the child fails immediately and the assigned
-port is then occupied.
+makes up to three retries after the initial attempt, using another port when the
+child fails immediately and the assigned port is then occupied.

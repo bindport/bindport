@@ -98,21 +98,27 @@ pub(crate) fn dev_static_version(
     let Some(static_dir) = static_dir else {
         return Err("dashboard static directory is not configured");
     };
-    let version = ["index.html", "app.css", "app.js", "dev-reload.js"]
-        .into_iter()
-        .map(|filename| {
-            fs::metadata(static_dir.join(filename))
-                .and_then(|metadata| metadata.modified())
-                .and_then(|modified| {
-                    modified
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .map_err(io::Error::other)
-                })
-                .map(|duration| duration.as_millis().to_string())
-        })
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| "failed to read dashboard asset metadata")?
-        .join(".");
+    let version = [
+        "index.html",
+        "app.css",
+        "app.js",
+        "requests.js",
+        "dev-reload.js",
+    ]
+    .into_iter()
+    .map(|filename| {
+        fs::metadata(static_dir.join(filename))
+            .and_then(|metadata| metadata.modified())
+            .and_then(|modified| {
+                modified
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_err(io::Error::other)
+            })
+            .map(|duration| duration.as_millis().to_string())
+    })
+    .collect::<Result<Vec<_>, _>>()
+    .map_err(|_| "failed to read dashboard asset metadata")?
+    .join(".");
 
     Ok(Cow::Owned(version))
 }

@@ -16,6 +16,12 @@ pub(crate) fn response_for_request(
         Some(Route::Js) => {
             static_asset_response("app.js", APP_JS, "text/javascript; charset=utf-8", options)
         }
+        Some(Route::RequestsJs) => static_asset_response(
+            "requests.js",
+            REQUESTS_JS,
+            "text/javascript; charset=utf-8",
+            options,
+        ),
         #[cfg(debug_assertions)]
         Some(Route::DevReload) => static_asset_response(
             "dev-reload.js",
@@ -37,6 +43,7 @@ pub(crate) enum Route {
     Index,
     Css,
     Js,
+    RequestsJs,
     #[cfg(debug_assertions)]
     DevReload,
     #[cfg(debug_assertions)]
@@ -51,6 +58,7 @@ pub(crate) fn request_route(request: &HttpRequest) -> Option<Route> {
         ("GET", "/") => Some(Route::Index),
         ("GET", "/assets/app.css") => Some(Route::Css),
         ("GET", "/assets/app.js") => Some(Route::Js),
+        ("GET", "/assets/requests.js") => Some(Route::RequestsJs),
         #[cfg(debug_assertions)]
         ("GET", "/assets/dev-reload.js") => Some(Route::DevReload),
         #[cfg(debug_assertions)]
