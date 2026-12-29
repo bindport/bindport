@@ -36,16 +36,15 @@ impl SignalForwardingState {
     }
 
     pub(crate) fn deactivate(&mut self) -> io::Result<()> {
-        FORWARDED_CHILD_PID.store(0, Ordering::SeqCst);
-        let signal_mask = self.restore_signal_mask();
-
-        let handlers = if let Some(saved_handlers) = self.saved_handlers.take() {
-            restore_signal_forwarding_handlers(&saved_handlers)
-        } else {
-            Ok(())
+        let Some(saved_handlers) = self.saved_handlers.take() else {
+            return Ok(());
         };
 
-        signal_mask.and(handlers)
+        FORWARDED_CHILD_PID.store(RESERVED_CHILD_PID, Ordering::SeqCst);
+        let signal_mask = self.restore_signal_mask();
+        restore_signal_forwarding_handlers(&saved_handlers)?;
+        FORWARDED_CHILD_PID.store(0, Ordering::SeqCst);
+        signal_mask
     }
 
     fn restore_signal_mask(&mut self) -> io::Result<()> {
