@@ -8,11 +8,11 @@ fn dashboard_start_status_stop_controls_background_service() {
     let state_home = temp_test_dir("dashboard-service-state");
     let port = free_loopback_port();
     let port_arg = port.to_string();
-    let start = bindport_with_registry(&registry_path)
-        .env("XDG_STATE_HOME", &state_home)
-        .args(["dashboard", "start", "--port", &port_arg])
-        .output()
-        .expect("start dashboard service");
+    let start = output_of_starter(
+        bindport_with_registry(&registry_path)
+            .env("XDG_STATE_HOME", &state_home)
+            .args(["dashboard", "start", "--port", &port_arg]),
+    );
 
     assert!(
         start.status.success(),
@@ -68,20 +68,20 @@ fn dashboard_start_passes_cli_token_outside_child_argv() {
     let state_home = temp_test_dir("dashboard-service-token-state");
     let port = free_loopback_port();
     let port_arg = port.to_string();
-    let start = bindport_with_registry(&registry_path)
-        .env("XDG_STATE_HOME", &state_home)
-        .args([
-            "dashboard",
-            "start",
-            "--port",
-            &port_arg,
-            "--auth",
-            "required",
-            "--token",
-            "secret",
-        ])
-        .output()
-        .expect("start dashboard service with token");
+    let start = output_of_starter(
+        bindport_with_registry(&registry_path)
+            .env("XDG_STATE_HOME", &state_home)
+            .args([
+                "dashboard",
+                "start",
+                "--port",
+                &port_arg,
+                "--auth",
+                "required",
+                "--token",
+                "secret",
+            ]),
+    );
 
     assert!(
         start.status.success(),

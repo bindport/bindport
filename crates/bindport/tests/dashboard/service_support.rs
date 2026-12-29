@@ -51,12 +51,12 @@ impl ServiceFixture {
     }
 
     pub(super) fn finish(&self, mut child: Child) -> Output {
-        if wait_for_child(&mut child, Duration::from_secs(10)).is_none() {
+        let Some(status) = wait_for_child(&mut child, Duration::from_secs(10)) else {
             let _ = child.kill();
             let _ = child.wait();
             panic!("dashboard lifecycle command timed out");
-        }
-        let output = child.wait_with_output().expect("command output");
+        };
+        let output = exited_child_output(&mut child, status);
         let stdout = String::from_utf8_lossy(&output.stdout);
         if stdout.starts_with("dashboard started:") {
             let (pid, port) = endpoint(&stdout);
