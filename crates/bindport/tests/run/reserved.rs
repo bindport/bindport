@@ -39,21 +39,6 @@ fn lookup_port(registry_path: &Path, root: &Path) -> u16 {
         .expect("decimal port")
 }
 
-fn free_loopback_range() -> (u16, u16) {
-    loop {
-        let first = TcpListener::bind(("127.0.0.1", 0)).expect("bind first range port");
-        let start = first.local_addr().expect("first address").port();
-        let Some(end) = start.checked_add(1) else {
-            continue;
-        };
-        if let Ok(second) = TcpListener::bind(("127.0.0.1", end)) {
-            drop(second);
-            drop(first);
-            return (start, end);
-        }
-    }
-}
-
 fn status_json(registry_path: &Path, root: &Path) -> Value {
     let output = bindport_with_registry(registry_path)
         .current_dir(root)
@@ -332,7 +317,7 @@ fn reserved_startup_port_race_keeps_reservation_without_retrying() {
         .expect("canonical root");
     let marker_path = root.join("race-port");
     let held_path = root.join("race-port-held");
-    let (range_start, range_end) = free_loopback_range();
+    let (range_start, range_end) = free_port_range(2);
     fs::write(
         root.join(".bindport.toml"),
         format!(
@@ -394,7 +379,7 @@ fn reserved_runs_are_isolated_to_the_current_project_worktree() {
     let second_root = temp_test_dir("reserved-isolation-second")
         .canonicalize()
         .expect("canonical second root");
-    let (range_start, range_end) = free_loopback_range();
+    let (range_start, range_end) = free_port_range(2);
     let config = format!(
         "project = \"reserved-isolation\"\ndefault_range = \"{range_start}-{range_end}\"\nskip_ports = []\n\n[[services]]\nname = \"web\"\n"
     );

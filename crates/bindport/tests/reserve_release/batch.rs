@@ -6,13 +6,12 @@ struct BatchFixture {
     root: PathBuf,
     registry_path: PathBuf,
     range: (u16, u16),
-    _busy_port: Vec<TcpListener>,
+    _busy_port: TcpListener,
 }
 
 impl BatchFixture {
     fn new(name: &str) -> Self {
-        let (mut guards, start, end) = guarded_port_range();
-        guards.truncate(1);
+        let (busy_port, start, end) = guarded_port_range();
         let root = temp_test_dir(name).canonicalize().expect("canonical root");
         fs::create_dir_all(root.join(".bindport/templates")).expect("templates directory");
         fs::write(
@@ -24,7 +23,7 @@ impl BatchFixture {
             registry_path: root.join("registry.sqlite3"),
             root,
             range: (start, end),
-            _busy_port: guards,
+            _busy_port: busy_port,
         };
         fixture.configure("");
         fixture

@@ -6,7 +6,7 @@ use crate::support::*;
 fn run_cli_templates_override_service_config() {
     let registry_path = temp_registry_path("cli-template-registry");
     let root = temp_test_dir("cli-template-root");
-    let (mut range_guards, range_start, range_end) = guarded_port_range();
+    let (_busy_port, range_start, range_end) = guarded_port_range();
     fs::write(
         root.join(".bindport.toml"),
         format!(
@@ -15,7 +15,6 @@ fn run_cli_templates_override_service_config() {
     )
     .expect("write service config");
 
-    range_guards.truncate(1);
     let output = bindport_with_registry(&registry_path)
         .current_dir(&root)
         .args([
